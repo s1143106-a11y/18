@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA 對戰遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #e94560;
+            --accent2: #0f3460;
+            --text: #eee;
+            --text2: #aaa;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #ef4444;
+            --card-bg: #1f2937;
+            --border: #374151;
+        }
+
+        body {
+            background: var(--primary);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--accent), #ff6b6b, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text2);
+            margin-bottom: 30px;
+        }
+
+        .game-setup {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 30px;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .team-select {
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .team-select h2 {
+            margin-bottom: 20px;
+            color: var(--accent);
+        }
+
+        .team-option {
+            padding: 15px;
+            margin: 8px 0;
+            background: var(--secondary);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .team-option:hover {
+            border-color: var(--accent);
+            transform: scale(1.02);
+        }
+
+        .team-option.selected {
+            border-color: var(--success);
+            background: rgba(74, 222, 128, 0.15);
+        }
+
+        .team-logo {
+            font-size: 1.8rem;
+        }
+
+        .vs {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .btn-start {
+            grid-column: 1 / -1;
+            padding: 20px 50px;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--accent), #ff6b6b);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 30px;
+        }
+
+        .btn-start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn-start:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Game Court */
+        .court {
+            display: none;
+            background: linear-gradient(180deg, #1a1a2e 0%, #0f1629 100%);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .court.active {
+            display: block;
+        }
+
+        .scoreboard {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            margin-bottom: 30px;
+        }
+
+        .team-score {
+            text-align: center;
+        }
+
+        .team-name {
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+            color: var(--text2);
+        }
+
+        .score {
+            font-size: 5rem;
+            font-weight: bold;
+            color: var(--accent);
+        }
+
+        .quarter-display {
+            text-align: center;
+        }
+
+        .quarter {
+            font-size: 1.8rem;
+            padding: 10px 30px;
+            background: var(--card-bg);
+            border-radius: 10px;
+            color: var(--text);
+        }
+
+        .game-time {
+            font-size: 1rem;
+            color: var(--text2);
+            margin-top: 5px;
+        }
+
+        /* Basketball Court Visual */
+        .court-visual {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 16px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .court-lines {
+            position: absolute;
+            width: 90%;
+            height: 85%;
+            top: 7.5%;
+            left: 5%;
+            border: 3px solid var(--text2);
+            border-radius: 10px;
+        }
+
+        .court-lines::before {
+            content: '';
+            position: absolute;
+            width: 50%;
+            height: 100%;
+            left: 0;
+            border-right: 3px solid var(--text2);
+        }
+
+        .center-circle {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px solid var(--text2);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .three-point-arc {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            border: 3px solid var(--text2);
+            border-radius: 50%;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+        }
+
+        .hoop {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--accent);
+            border-radius: 50%;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .hoop::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 25px;
+            background: rgba(233, 69, 96, 0.3);
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* Players */
+        .player-dot {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.7rem;
+            transition: all 0.5s ease;
+            cursor: pointer;
+            border: 3px solid;
+        }
+
+        .player-dot.home {
+            background: var(--accent);
+            border-color: #ff6b6b;
+            color: white;
+        }
+
+        .player-dot.away {
+            background: #3b82f6;
+            border-color: #60a5fa;
+            color: white;
+        }
+
+        .player-dot.ball {
+            background: #fbbf24;
+            border-color: #fcd34d;
+            width: 25px;
+            height: 25px;
+            font-size: 0.6rem;
+        }
+
+        /* Game Controls */
+        .game-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .control-panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .control-panel h3 {
+            margin-bottom: 15px;
+            color: var(--accent);
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            margin: 8px 0;
+            background: var(--secondary);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .action-btn:hover {
+            border-color: var(--accent);
+            background: var(--accent2);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .shot-btn {
+            background: linear-gradient(135deg, var(--accent), #ff6b6b);
+            border: none;
+        }
+
+        .shot-btn:hover {
+            transform: scale(1.02);
+        }
+
+        /* Game Log */
+        .game-log {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .game-log h3 {
+            margin-bottom: 15px;
+            color: var(--accent);
+        }
+
+        .log-entry {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .log-entry.scored {
+            color: var(--success);
+        }
+
+        .log-entry.missed {
+            color: var(--danger);
+        }
+
+        .log-time {
+            color: var(--text2);
+            min-width: 60px;
+        }
+
+        /* Team Stats */
+        .team-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: var(--secondary);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-box h4 {
+            color: var(--accent);
+            margin-bottom: 10px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Game Over */
+        .game-over {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over.active {
+            display: flex;
+        }
+
+        .winner-box {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 50px;
+            text-align: center;
+            border: 3px solid var(--success);
+        }
+
+        .winner-box h2 {
+            font-size: 3rem;
+            color: var(--success);
+            margin-bottom: 20px;
+        }
+
+        .winner-team {
+            font-size: 2rem;
+            margin-bottom: 30px;
+        }
+
+        .btn-restart {
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            background: var(--accent);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+        }
+
+        .btn-restart:hover {
+            background: #d63850;
+        }
+
+        @media (max-width: 768px) {
+            .game-setup {
+                grid-template-columns: 1fr;
+            }
+            .vs {
+                text-align: center;
+            }
+            .score {
+                font-size: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏀 NBA 對戰遊戲</h1>
+        <p class="subtitle">選擇兩支球隊，開始對決！</p>
+
+        <div class="game-setup">
+            <div class="team-select">
+                <h2>🏀 主場球隊</h2>
+                <div id="homeTeams"></div>
+            </div>
+            <div class="vs">VS</div>
+            <div class="team-select">
+                <h2>🔵 客場球隊</h2>
+                <div id="awayTeams"></div>
+            </div>
+        </div>
+
+        <button class="btn-start" id="startBtn" onclick="startGame()" disabled>
+            開始比賽
+        </button>
+
+        <div class="court" id="court">
+            <div class="scoreboard">
+                <div class="team-score">
+                    <div class="team-name" id="homeTeamName">主場</div>
+                    <div class="score" id="homeScore">0</div>
+                </div>
+                <div class="quarter-display">
+                    <div class="quarter" id="quarter">Q1</div>
+                    <div class="game-time" id="gameTime">12:00</div>
+                </div>
+                <div class="team-score">
+                    <div class="team-name" id="awayTeamName">客場</div>
+                    <div class="score" id="awayScore">0</div>
+                </div>
+            </div>
+
+            <div class="court-visual" id="courtVisual">
+                <div class="court-lines"></div>
+                <div class="center-circle"></div>
+                <div class="hoop"></div>
+                <div id="players"></div>
+            </div>
+
+            <div class="game-controls">
+                <div class="control-panel">
+                    <h3 id="offensePanelTitle">進攻方</h3>
+                    <button class="action-btn shot-btn" onclick="takeShot(2)" id="btnLayup">上籃 (2分)</button>
+                    <button class="action-btn shot-btn" onclick="takeShot(3)" id="btnJump">跳投 (2分)</button>
+                    <button class="action-btn shot-btn" onclick="takeShot(4)" id="btnThree">三分球 (3分)</button>
+                    <button class="action-btn" onclick="passBall()" id="btnPass">傳球</button>
+                    <button class="action-btn" onclick="dribble()" id="btnDribble">運球</button>
+                </div>
+                <div class="control-panel">
+                    <h3>遊戲控制</h3>
+                    <button class="action-btn" onclick="steal()" id="btnSteal">抄截</button>
+                    <button class="action-btn" onclick="block()" id="btnBlock">蓋火鍋</button>
+                    <button class="action-btn" onclick="rebound()" id="btnRebound">搶籃板</button>
+                    <button class="action-btn" onclick="foul()" id="btnFoul">犯規</button>
+                    <button class="action-btn" style="background: var(--warning); color: #000;" onclick="pauseGame()">暫停</button>
+                </div>
+            </div>
+
+            <div class="game-log" id="gameLog">
+                <h3>📋 比賽紀錄</h3>
+                <div id="logEntries"></div>
+            </div>
+
+            <div class="team-stats">
+                <div class="stat-box">
+                    <h4 id="homeStatTitle">主場統計</h4>
+                    <div class="stat-row"><span>投籃命中</span><span id="homeFG">0/0</span></div>
+                    <div class="stat-row"><span>三分命中</span><span id="home3PT">0/0</span></div>
+                    <div class="stat-row"><span>籃板</span><span id="homeREB">0</span></div>
+                    <div class="stat-row"><span>助攻</span><span id="homeAST">0</span></div>
+                </div>
+                <div class="stat-box">
+                    <h4 id="awayStatTitle">客場統計</h4>
+                    <div class="stat-row"><span>投籃命中</span><span id="awayFG">0/0</span></div>
+                    <div class="stat-row"><span>三分命中</span><span id="away3PT">0/0</span></div>
+                    <div class="stat-row"><span>籃板</span><span id="awayREB">0</span></div>
+                    <div class="stat-row"><span>助攻</span><span id="awayAST">0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <div class="winner-box">
+            <h2>🏆 比賽結束</h2>
+            <div class="winner-team" id="winnerTeam">XXX 獲勝！</div>
+            <div style="margin-bottom: 20px; font-size: 1.5rem;">
+                <span id="finalHomeScore">0</span> - <span id="finalAwayScore">0</span>
+            </div>
+            <button class="btn-restart" onclick="restartGame()">再來一場</button>
+        </div>
+    </div>
+
+    <script>
+        const TEAMS = [
+            { id: 'LAL', name: '湖人', city: 'Los Angeles', logo: '⭐' },
+            { id: 'GSW', name: '勇士', city: 'Golden State', logo: '🏀' },
+            { id: 'BOS', name: '塞爾蒂克', city: 'Boston', logo: '🍀' },
+            { id: 'LAC', name: '快艇', city: 'LA Clippers', logo: '🚢' },
+            { id: 'PHX', name: '太陽', city: 'Phoenix', logo: '☀️' },
+            { id: 'MIA', name: '熱火', city: 'Miami', logo: '🔥' },
+            { id: 'MIL', name: '公鹿', city: 'Milwaukee', logo: '🦌' },
+            { id: 'DEN', name: '金塊', city: 'Denver', logo: '⛏️' },
+            { id: 'PHI', name: '76人', city: 'Philadelphia', logo: '🔔' },
+            { id: 'DAL', name: '獨行俠', city: 'Dallas', logo: '🐴' },
+            { id: 'MEM', name: '灰熊', city: 'Memphis', logo: '🐻' },
+            { id: 'SAC', name: '國王', city: 'Sacramento', logo: '👑' },
+            { id: 'NOP', name: '鵜鶘', city: 'New Orleans', logo: '🦅' },
+            { id: 'MIN', name: '灰狼', city: 'Minnesota', logo: '🐺' },
+            { id: 'CLE', name: '騎士', city: 'Cleveland', logo: '🏇' },
+            { id: 'NYK', name: '尼克', city: 'New York', logo: '🗽' }
+        ];
+
+        const PLAYERS = [
+            { name: 'LeBron', rating: 95 },
+            { name: 'Curry', rating: 93 },
+            { name: 'Durant', rating: 92 },
+            { name: 'Giannis', rating: 94 },
+            { name: 'Embiid', rating: 91 },
+            { name: 'Jokic', rating: 93 },
+            { name: 'Doncic', rating: 92 },
+            { name: 'Tatum', rating: 89 },
+            { name: 'Lillard', rating: 90 },
+            { name: 'Booker', rating: 89 },
+            { name: 'Davis', rating: 88 },
+            { name: 'George', rating: 87 },
+            { name: 'Butler', rating: 88 },
+            { name: 'Irving', rating: 88 },
+            { name: 'Mitchell', rating: 87 },
+            { name: 'Young', rating: 86 }
+        ];
+
+        let gameState = {
+            homeTeam: null,
+            awayTeam: null,
+            homeScore: 0,
+            awayScore: 0,
+            quarter: 1,
+            time: 720,
+            isPaused: false,
+            possession: 'home',
+            ballPosition: 0,
+            selectedPlayer: 0,
+            gameOver: false,
+            stats: {
+                home: { fg: 0, fga: 0, threePT: 0, threePTA: 0, reb: 0, ast: 0 },
+                away: { fg: 0, fga: 0, threePT: 0, threePTA: 0, reb: 0, ast: 0 }
+            }
+        };
+
+        let gameTimer = null;
+
+        function init() {
+            renderTeamSelect();
+        }
+
+        function renderTeamSelect() {
+            const homeContainer = document.getElementById('homeTeams');
+            const awayContainer = document.getElementById('awayTeams');
+
+            homeContainer.innerHTML = TEAMS.map(team => `
+                <div class="team-option" onclick="selectTeam('home', '${team.id}')" data-team="home-${team.id}">
+                    <span class="team-logo">${team.logo}</span>
+                    <span>${team.city} ${team.name}</span>
+                </div>
+            `).join('');
+
+            awayContainer.innerHTML = TEAMS.map(team => `
+                <div class="team-option" onclick="selectTeam('away', '${team.id}')" data-team="away-${team.id}">
+                    <span class="team-logo">${team.logo}</span>
+                    <span>${team.city} ${team.name}</span>
+                </div>
+            `).join('');
+        }
+
+        function selectTeam(side, teamId) {
+            const team = TEAMS.find(t => t.id === teamId);
+            
+            document.querySelectorAll(`[data-team^="${side}-"]`).forEach(el => {
+                el.classList.remove('selected');
+            });
+            
+            document.querySelector(`[data-team="${side}-${teamId}"]`).classList.add('selected');
+            
+            if (side === 'home') {
+                gameState.homeTeam = team;
+            } else {
+                gameState.awayTeam = team;
+            }
+
+            checkCanStart();
+        }
+
+        function checkCanStart() {
+            const btn = document.getElementById('startBtn');
+            btn.disabled = !(gameState.homeTeam && gameState.awayTeam);
+        }
+
+        function startGame() {
+            if (!gameState.homeTeam || !gameState.awayTeam) return;
+
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('court').classList.add('active');
+
+            document.getElementById('homeTeamName').textContent = `${gameState.homeTeam.city} ${gameState.homeTeam.name}`;
+            document.getElementById('awayTeamName').textContent = `${gameState.awayTeam.city} ${gameState.awayTeam.name}`;
+            document.getElementById('homeStatTitle').textContent = `${gameState.homeTeam.name} 統計`;
+            document.getElementById('awayStatTitle').textContent = `${gameState.awayTeam.name} 統計`;
+
+            initCourt();
+            updatePossession();
+            startTimer();
+            addLog('比賽開始！');
+        }
+
+        function initCourt() {
+            const playersDiv = document.getElementById('players');
+            playersDiv.innerHTML = '';
+
+            for (let i = 0; i < 5; i++) {
+                const homePlayer = createPlayerDot(i, 'home');
+                const awayPlayer = createPlayerDot(i, 'away');
+                playersDiv.appendChild(homePlayer);
+                playersDiv.appendChild(awayPlayer);
+            }
+
+            const ball = document.createElement('div');
+            ball.className = 'player-dot ball';
+            ball.textContent = '🏀';
+            ball.id = 'ball';
+            playersDiv.appendChild(ball);
+
+            updatePlayerPositions();
+        }
+
+        function createPlayerDot(index, side) {
+            const div = document.createElement('div');
+            div.className = `player-dot ${side}`;
+            div.id = `player-${side}-${index}`;
+            div.textContent = PLAYERS[index].name.substring(0, 2);
+            div.onclick = () => selectPlayer(index);
+            return div;
+        }
+
+        function updatePlayerPositions() {
+            const courtHeight = 340;
+            const courtWidth = document.getElementById('courtVisual').offsetWidth - 50;
+
+            const homePositions = [
+                { x: 20, y: 280 },
+                { x: 80, y: 180 },
+                { x: 50, y: 100 },
+                { x: 120, y: 120 },
+                { x: 150, y: 200 }
+            ];
+
+            const awayPositions = [
+                { x: courtWidth - 20, y: 80 },
+                { x: courtWidth - 80, y: 180 },
+                { x: courtWidth - 50, y: 260 },
+                { x: courtWidth - 120, y: 240 },
+                { x: courtWidth - 150, y: 160 }
+            ];
+
+            const ball = document.getElementById('ball');
+            const attacking = gameState.possession === 'home' ? homePositions : awayPositions;
+            const shooterIdx = gameState.selectedPlayer;
+
+            for (let i = 0; i < 5; i++) {
+                const homePos = homePositions[i];
+                const awayPos = awayPositions[i];
+
+                const homeEl = document.getElementById(`player-home-${i}`);
+                const awayEl = document.getElementById(`player-away-${i}`);
+
+                homeEl.style.left = `${homePos.x}px`;
+                homeEl.style.top = `${homePos.y}px`;
+
+                awayEl.style.left = `${awayPos.x}px`;
+                awayEl.style.top = `${awayPos.y}px`;
+
+                if (i === shooterIdx && gameState.possession === 'home') {
+                    ball.style.left = `${homePos.x + 15}px`;
+                    ball.style.top = `${homePos.y + 15}px`;
+                } else if (i === shooterIdx && gameState.possession === 'away') {
+                    ball.style.left = `${awayPos.x - 5}px`;
+                    ball.style.top = `${awayPos.y + 15}px`;
+                }
+            }
+        }
+
+        function selectPlayer(index) {
+            gameState.selectedPlayer = index;
+            updatePlayerPositions();
+        }
+
+        function updatePossession() {
+            const title = document.getElementById('offensePanelTitle');
+            const offenseTeam = gameState.possession === 'home' ? gameState.homeTeam : gameState.awayTeam;
+            title.textContent = `進攻方: ${offenseTeam.name}`;
+
+            const btns = document.querySelectorAll('.shot-btn');
+            btns.forEach(btn => {
+                btn.disabled = gameState.possession !== 'home';
+            });
+
+            updatePlayerPositions();
+        }
+
+        function startTimer() {
+            gameTimer = setInterval(() => {
+                if (gameState.isPaused || gameState.gameOver) return;
+
+                gameState.time--;
+                
+                const minutes = Math.floor(gameState.time / 60);
+                const seconds = gameState.time % 60;
+                document.getElementById('gameTime').textContent = 
+                    `${minutes}:${seconds.toString().padStart(2, '0')}`;
+
+                if (gameState.time <= 0) {
+                    nextQuarter();
+                }
+            }, 1000);
+        }
+
+        function nextQuarter() {
+            if (gameState.quarter >= 4) {
+                endGame();
+                return;
+            }
+
+            gameState.quarter++;
+            gameState.time = 720;
+            document.getElementById('quarter').textContent = `Q${gameState.quarter}`;
+            addLog(`第 ${gameState.quarter} 節開始！`);
+        }
+
+        function takeShot(type) {
+            if (gameState.possession !== 'home' || gameState.isPaused) return;
+
+            const player = PLAYERS[gameState.selectedPlayer];
+            let successRate = player.rating / 100;
+
+            if (type === 2) successRate *= 0.65;
+            else if (type === 3) successRate *= 0.45;
+            else if (type === 4) successRate *= 0.35;
+
+            const roll = Math.random();
+            const side = gameState.possession;
+
+            if (side === 'home') {
+                gameState.stats.home.fga++;
+                if (type === 4) gameState.stats.home.threePTA++;
+            } else {
+                gameState.stats.away.fga++;
+                if (type === 4) gameState.stats.away.threePTA++;
+            }
+
+            if (roll < successRate) {
+                let points = type === 4 ? 3 : 2;
+                
+                if (side === 'home') {
+                    gameState.homeScore += points;
+                    gameState.stats.home.fg++;
+                    if (type === 4) gameState.stats.home.threePT++;
+                    gameState.stats.home.reb++;
+                } else {
+                    gameState.awayScore += points;
+                    gameState.stats.away.fg++;
+                    if (type === 4) gameState.stats.away.threePT++;
+                    gameState.stats.away.reb++;
+                }
+
+                addLog(`🏀 ${player.name} 投籃命中！${points}分`, 'scored');
+                animateShot(true);
+            } else {
+                addLog(`❌ ${player.name} 投籃失敗`, 'missed');
+                animateShot(false);
+                switchPossession();
+            }
+
+            updateScore();
+            updateStats();
+        }
+
+        function animateShot(scored) {
+            const ball = document.getElementById('ball');
+            ball.style.transition = 'all 0.5s ease';
+            
+            if (gameState.possession === 'home') {
+                ball.style.top = '30px';
+            } else {
+                ball.style.top = '350px';
+            }
+
+            setTimeout(() => {
+                ball.style.transition = 'all 0.5s ease';
+                ball.style.top = '';
+                updatePlayerPositions();
+            }, 500);
+        }
+
+        function passBall() {
+            if (gameState.possession !== 'home' || gameState.isPaused) return;
+            
+            gameState.selectedPlayer = (gameState.selectedPlayer + 1) % 5;
+            const player = PLAYERS[gameState.selectedPlayer];
+            addLog(`📤 傳球給 ${player.name}`);
+            updatePlayerPositions();
+
+            if (gameState.possession === 'home') {
+                gameState.stats.home.ast++;
+            } else {
+                gameState.stats.away.ast++;
+            }
+            updateStats();
+        }
+
+        function dribble() {
+            if (gameState.possession !== 'home' || gameState.isPaused) return;
+            addLog(`🏀 運球中...`);
+        }
+
+        function steal() {
+            if (gameState.possession === 'home' || gameState.isPaused) return;
+
+            const roll = Math.random();
+            const defender = PLAYERS[gameState.selectedPlayer];
+            
+            if (roll < 0.25) {
+                addLog(`✋ ${defender.name} 抄截成功！`);
+                gameState.possession = gameState.possession === 'home' ? 'away' : 'home';
+                updatePossession();
+            } else {
+                addLog(`❌ ${defender.name} 抄截失敗`);
+            }
+        }
+
+        function block() {
+            if (gameState.possession === 'home' || gameState.isPaused) return;
+
+            const roll = Math.random();
+            const defender = PLAYERS[gameState.selectedPlayer];
+            
+            if (roll < 0.2) {
+                addLog(`🚫 ${defender.name} 蓋火鍋！`);
+                switchPossession();
+            } else {
+                addLog(`❌ ${defender.name} 阻攻失敗`);
+            }
+        }
+
+        function rebound() {
+            const side = gameState.possession === 'home' ? 'away' : 'home';
+            const team = side === 'home' ? gameState.stats.home : gameState.stats.away;
+            team.reb++;
+            
+            const player = PLAYERS[gameState.selectedPlayer];
+            addLog(`📥 ${player.name} 搶到籃板`);
+            
+            updateStats();
+        }
+
+        function foul() {
+            if (gameState.isPaused) return;
+            
+            const roll = Math.random();
+            if (roll < 0.3) {
+                addLog(`⚠️ 犯規！罰球`);
+                freeThrow();
+            } else {
+                addLog(`⚠️ 犯規了`);
+            }
+        }
+
+        function freeThrow() {
+            const player = PLAYERS[gameState.selectedPlayer];
+            const side = gameState.possession;
+            
+            for (let i = 0; i < 2; i++) {
+                if (Math.random() < player.rating / 100) {
+                    if (side === 'home') gameState.homeScore++;
+                    else gameState.awayScore++;
+                    addLog(`🏀 ${player.name} 罰球命中！`);
+                } else {
+                    addLog(`❌ ${player.name} 罰球失敗`);
+                }
+            }
+            
+            updateScore();
+            switchPossession();
+        }
+
+        function switchPossession() {
+            gameState.possession = gameState.possession === 'home' ? 'away' : 'home';
+            gameState.selectedPlayer = 0;
+            updatePossession();
+        }
+
+        function updateScore() {
+            document.getElementById('homeScore').textContent = gameState.homeScore;
+            document.getElementById('awayScore').textContent = gameState.awayScore;
+        }
+
+        function updateStats() {
+            const home = gameState.stats.home;
+            const away = gameState.stats.away;
+
+            document.getElementById('homeFG').textContent = `${home.fg}/${home.fga}`;
+            document.getElementById('home3PT').textContent = `${home.threePT}/${home.threePTA}`;
+            document.getElementById('homeREB').textContent = home.reb;
+            document.getElementById('homeAST').textContent = home.ast;
+
+            document.getElementById('awayFG').textContent = `${away.fg}/${away.fga}`;
+            document.getElementById('away3PT').textContent = `${away.threePT}/${away.threePTA}`;
+            document.getElementById('awayREB').textContent = away.reb;
+            document.getElementById('awayAST').textContent = away.ast;
+        }
+
+        function addLog(text, type = '') {
+            const container = document.getElementById('logEntries');
+            const time = document.getElementById('gameTime').textContent;
+            
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.innerHTML = `
+                <span class="log-time">${time}</span>
+                <span>${text}</span>
+            `;
+            
+            container.insertBefore(entry, container.firstChild);
+        }
+
+        function pauseGame() {
+            gameState.isPaused = !gameState.isPaused;
+            const btn = event.target;
+            btn.textContent = gameState.isPaused ? '繼續' : '暫停';
+        }
+
+        function endGame() {
+            clearInterval(gameTimer);
+            gameState.gameOver = true;
+
+            const winner = gameState.homeScore > gameState.awayScore ? 
+                gameState.homeTeam : gameState.awayTeam;
+            const loser = gameState.homeScore > gameState.awayScore ? 
+                gameState.awayTeam : gameState.homeTeam;
+
+            document.getElementById('winnerTeam').textContent = 
+                `${winner.city} ${winner.name} 獲勝！`;
+            document.getElementById('finalHomeScore').textContent = gameState.homeScore;
+            document.getElementById('finalAwayScore').textContent = gameState.awayScore;
+
+            addLog(`🏆 ${winner.name} 以 ${gameState.homeScore}-${gameState.awayScore} 擊敗 ${loser.name}`);
+
+            setTimeout(() => {
+                document.getElementById('gameOver').classList.add('active');
+            }, 1000);
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').classList.remove('active');
+            document.getElementById('court').classList.remove('active');
+            document.getElementById('startBtn').style.display = 'block';
+
+            gameState = {
+                homeTeam: null,
+                awayTeam: null,
+                homeScore: 0,
+                awayScore: 0,
+                quarter: 1,
+                time: 720,
+                isPaused: false,
+                possession: 'home',
+                ballPosition: 0,
+                selectedPlayer: 0,
+                gameOver: false,
+                stats: {
+                    home: { fg: 0, fga: 0, threePT: 0, threePTA: 0, reb: 0, ast: 0 },
+                    away: { fg: 0, fga: 0, threePT: 0, threePTA: 0, reb: 0, ast: 0 }
+                }
+            };
+
+            document.getElementById('quarter').textContent = 'Q1';
+            document.getElementById('gameTime').textContent = '12:00';
+            document.getElementById('logEntries').innerHTML = '';
+            updateScore();
+            updateStats();
+
+            document.querySelectorAll('[data-team]').forEach(el => el.classList.remove('selected'));
+        }
+
+        init();
+    </script>
+</body>
+</html>
